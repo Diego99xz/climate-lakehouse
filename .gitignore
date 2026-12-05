@@ -1,0 +1,39 @@
+# Databricks - arquivos locais e artefatos de deploy
+.databricks/
+.bundle/
+.databrickscfg
+
+# Python - cache e arquivos compilados
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Variaveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+secrets/
+credentials.json
+*.pem
+*.key
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Logs e arquivos temporarios
+*.log
+*.tmp
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
