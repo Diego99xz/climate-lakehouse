@@ -15,19 +15,28 @@ __pycache__/
 venv/
 
 # Variaveis de ambiente e credenciais
-.env
+*.env
+.envrc
 .env.*
 !.env.example
 secrets/
 credentials.json
 *.pem
 *.key
+*.p12
+*.pfx
 
 # Jupyter Notebook
 .ipynb_checkpoints/
 
 # VS Code
 .vscode/
+
+# IDEs
+.idea/
+
+# Dados extraidos localmente
+/data/
 
 # Logs e arquivos temporarios
 *.log

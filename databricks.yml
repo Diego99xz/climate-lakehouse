@@ -1,0 +1,19 @@
+bundle:
+  name: climate_lakehouse
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - config
+    - notebooks
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: dev
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+      file_path: ${workspace.root_path}/files

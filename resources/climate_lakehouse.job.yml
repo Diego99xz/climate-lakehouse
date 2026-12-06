@@ -1,0 +1,94 @@
+resources:
+  jobs:
+    climate_lakehouse:
+      name: climate_lakehouse
+      max_concurrent_runs: 1
+      timeout_seconds: 14400
+      parameters:
+        - name: ano
+          default: "2025"
+        - name: extrair
+          default: "nao"
+        - name: cidades
+          default: "sao_paulo,rio_de_janeiro"
+      environments:
+        - environment_key: serverless
+          spec:
+            environment_version: "6"
+      tasks:
+        - task_key: resolver_cidades
+          max_retries: 0
+          timeout_seconds: 300
+          environment_key: serverless
+          notebook_task:
+            notebook_path: ../notebooks/auxiliares/resolver_cidades.ipynb
+            base_parameters:
+              ano: "{{job.parameters.ano}}"
+              extrair: "{{job.parameters.extrair}}"
+              cidades: "{{job.parameters.cidades}}"
+              project_root: ${workspace.file_path}
+
+        - task_key: bronze_por_cidade
+          depends_on:
+            - task_key: resolver_cidades
+          run_if: ALL_SUCCESS
+          max_retries: 0
+          for_each_task:
+            inputs: "{{tasks.resolver_cidades.values.cidades}}"
+            concurrency: 1
+            task:
+              task_key: bronze_ingestao_por_cidade
+              max_retries: 0
+              timeout_seconds: 900
+              environment_key: serverless
+              notebook_task:
+                notebook_path: ../notebooks/bronze_ingestao.ipynb
+                base_parameters:
+                  cidade: "{{input}}"
+                  ano: "{{job.parameters.ano}}"
+                  extrair: "{{job.parameters.extrair}}"
+                  project_root: ${workspace.file_path}
+
+        - task_key: silver_por_cidade
+          depends_on:
+            - task_key: bronze_por_cidade
+          run_if: ALL_SUCCESS
+          max_retries: 0
+          for_each_task:
+            inputs: "{{tasks.resolver_cidades.values.cidades}}"
+            concurrency: 1
+            task:
+              task_key: silver_normalizacao_por_cidade
+              max_retries: 0
+              timeout_seconds: 900
+              environment_key: serverless
+              notebook_task:
+                notebook_path: ../notebooks/silver_normalizacao.ipynb
+                base_parameters:
+                  cidade: "{{input}}"
+                  ano: "{{job.parameters.ano}}"
+                  project_root: ${workspace.file_path}
+
+        - task_key: gold_agregacao
+          depends_on:
+            - task_key: silver_por_cidade
+          run_if: ALL_SUCCESS
+          max_retries: 0
+          timeout_seconds: 1800
+          environment_key: serverless
+          notebook_task:
+            notebook_path: ../notebooks/gold_agregacao.ipynb
+
+        - task_key: validar_completude
+          depends_on:
+            - task_key: gold_agregacao
+          run_if: ALL_SUCCESS
+          max_retries: 0
+          timeout_seconds: 1800
+          environment_key: serverless
+          notebook_task:
+            notebook_path: ../notebooks/auxiliares/validar_completude.ipynb
+            base_parameters:
+              ano: "{{job.parameters.ano}}"
+              cidades: "{{job.parameters.cidades}}"
+              project_root: ${workspace.file_path}
